@@ -11,6 +11,7 @@
   // hsw365.net listing variants (same prices) for card, Apple Pay and PayPal
   const CARD={pass:"48114665357473",pro:"48114665390241",team:"48114665423009"};
   function open(){
+    if(window.HSW_OWNER){if(window.showTab)showTab("leads");return} // owner has every plan already
     if(document.querySelector(".su-ov"))return;
     if(!document.getElementById("su-css")){const s=document.createElement("style");s.id="su-css";s.textContent=css;document.head.appendChild(s)}
     let plan="free";let me={};try{me=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
