@@ -9,6 +9,7 @@
 .su .btn{width:100%;margin-top:18px;padding:14px;font-size:16px}.su-x{float:right;background:none;border:0;color:#8E9097;font-size:26px;cursor:pointer;line-height:1}.su-pay{background:#232428;border-radius:12px;padding:14px;margin-top:14px;font-size:14px;color:#D6D7DB}.su-pay b{color:#fff;font-family:var(--mono)}.su-fine{font-size:11px;color:#6E7077;margin-top:12px}`;
   const PLANS=[["free","Free start","Lead Hunter + Deal Desk on this device","$0"],["pass","Deal Pass","One deal, every form","$19 once"],["pro","Pro","Unlimited deals","$49/mo"],["team","Team","For partners","$99/mo"]];
   function open(){
+    if(window.HSW_OWNER){if(window.showTab)showTab("leads");return} // owner has every plan already
     if(document.querySelector(".su-ov"))return;
     if(!document.getElementById("su-css")){const s=document.createElement("style");s.id="su-css";s.textContent=css;document.head.appendChild(s)}
     let plan="free";let me={};try{me=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
