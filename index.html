@@ -338,5 +338,6 @@ function quick(){const arv=+qArv.value||0,rep=+qRep.value||0,ask=+qAsk.value||0,
 <script>HSWJoin.init({app:"flipit",name:"FLIPIT",accent:"#FF5A1F",tagline:"Run every flip from one workspace: analyze deals, find cash buyers, write the contracts.",defaultPlan:"pro"});</script>
 <script src="https://calltwin.onrender.com/owner-signin.js" defer></script>
 <script src="owner-login.js" defer></script>
+<script>(function(){function on(o){document.documentElement.classList.toggle("hsw-owner",!!o);var p=document.getElementById("pricing");if(!p)return;if(o){if(!p.dataset.orig){p.dataset.orig=p.innerHTML}p.innerHTML="<h2>Full access</h2><div class=\"plans\"><div class=\"plan\"><span>Owner / VIP, every tool, unlimited deals</span><b>FREE</b></div></div><p class=\"muted\" style=\"margin-top:12px\">Signed in with the owner PIN. Nothing to buy.</p>"}else if(p.dataset.orig){p.innerHTML=p.dataset.orig;delete p.dataset.orig}}window.addEventListener("hsw-owner",function(e){on(e.detail&&e.detail.owner)});var n=0,t=setInterval(function(){if(window.HSW_OWNER){on(true);clearInterval(t)}else if(++n>20)clearInterval(t)},500)})();</script>
 </body>
 </html>
