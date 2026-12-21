@@ -35,3 +35,20 @@ Open `index.html` in a browser. For deployment, publish the repository through G
 ## Legal notice
 
 FLIPIT is not a broker, attorney, title company, lender, MLS provider, or appraisal service. Calculations, buyer matches and templates are informational and must be independently verified and reviewed by qualified professionals.
+
+## Offers & Mail
+
+Open **Offers & Mail** to import saved deals, auction discovery results or county leads; enter independently verified assessment, ARV, expenses, liens, rent and financing; calculate scenarios; create a non-binding inquiry; import Contracts drafts; save a reusable investor return address; copy, print/PDF, or open an email draft. Local 30-day property source review reminders are not automated title searches. A sheriff judgment is not the purchase price and a county assessment is not an estimated profit.
+
+### Postal setup (server only)
+
+Deploy the Node backend and set these environment variables through your hosting provider's secret settings, never GitHub or browser code:
+
+- `FLIPIT_POSTAL_ACCESS_TOKEN`: a unique random secret at least 32 characters; enter it in the app to authorize postal requests (not saved to storage). The client-side owner PIN is not server authentication.
+- `USPS_CLIENT_ID` and `USPS_CLIENT_SECRET`: approved USPS developer application credentials from https://developers.usps.com/ for address standardization.
+- `LOB_TEST_API_KEY`: test API key from https://dashboard.lob.com/; test submissions do not physically mail. Use fictional recipient data in test mode and review the generated PDF in the provider dashboard for print layout.
+- Optional, after successful sandbox review and approval: `LOB_LIVE_API_KEY` and `FLIPIT_POSTAL_LIVE=true`. Enable billing with Lob, check current per-piece rates, and use provider account spending controls. The application defaults to test mode. Paid sends require explicit confirmation and the server token; do not expose that token to customers. This is an owner-only mailing integration, not per-user SaaS billing.
+
+USPS provides address standardization; Lob prints and hands letters to USPS. First-Class and optional Certified Mail services are supported. In-app receipts are provider submissions, not proof of delivery. Refresh status to get the provider's current tracking information. No automatic/ bulk send. Send errors may be ambiguous; retry unchanged in the same page to reuse the request ID, or check the Lob dashboard before retrying after reload. All draft/body and addresses are reviewed by the sender; mail copies are processed by the provider. Do not use this to send binding contracts without independent legal review.
+
+If using the static site, enter the HTTPS Node API origin under Settings > Data server. Do not enter tokens on an untrusted deployment.
