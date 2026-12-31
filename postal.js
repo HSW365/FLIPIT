@@ -8,13 +8,20 @@ const enabled=()=>env("FLIPIT_POSTAL_LIVE")==="true"&&env("LOB_LIVE_API_KEY").st
 const testEnabled=()=>env("LOB_TEST_API_KEY").startsWith("test_");
 const uspsEnabled=()=>!!(env("USPS_CLIENT_ID")&&env("USPS_CLIENT_SECRET"));
 function fail(message,status=400){const e=Error(message);e.status=status;throw e}
-function auth(req,res,next){
+async function ownerOk(token){
+ if(!token||token.length>2000)return false;
+ try{const r=await fetch("https://hsw365-chat.onrender.com/owner",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({a:"verify",token}),signal:AbortSignal.timeout(15000)});const d=await r.json().catch(()=>({}));return !!(r.ok&&d&&d.ok)}catch{return false}
+}
+async function auth(req,res,next){
+ res.set("Cache-Control","no-store");
+ // The owner's PIN sign-in (X-Owner-Token) is enough; a separate server token still works if set.
+ if(await ownerOk(req.get("X-Owner-Token")))return next();
  const secret=env("FLIPIT_POSTAL_ACCESS_TOKEN");
- if(secret.length<32)return res.status(503).json({ok:false,error:"Postal access has not been configured on the server."});
+ if(secret.length<32)return res.status(401).json({ok:false,error:"Owner sign-in required."});
  const candidate=req.get("Authorization")||"";
  const a=Buffer.from(candidate),b=Buffer.from("Bearer "+secret);
- if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.status(401).json({ok:false,error:"Invalid postal access token."});
- res.set("Cache-Control","no-store");next()
+ if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.status(401).json({ok:false,error:"Owner sign-in required."});
+ next()
 }
 function address(a){
  if(!a||typeof a!=="object")fail("Missing mailing address.");

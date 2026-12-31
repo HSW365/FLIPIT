@@ -51,7 +51,7 @@ async function api(path,data){
  const base=(wk().settings?.apiUrl||location.origin).replace(/\/$/,"");
  const u=new URL(base);if(u.protocol!=="https:"&&u.hostname!=="localhost"&&u.hostname!=="127.0.0.1")throw Error("Use your HTTPS FLIPIT server.");
  if(!val("faToken"))throw Error("Enter the postal access token configured on your FLIPIT server.");
- const r=await fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+val("faToken")},body:JSON.stringify(data)});
+ const r=await fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+val("faToken"),"X-Owner-Token":window.HSW_OWNER_TOKEN||""},body:JSON.stringify(data)});
  let j;try{j=await r.json()}catch{throw Error("FLIPIT postal backend is not available at this URL. Set Data server in Settings.")}
  if(!r.ok||!j.ok)throw Error(j.error||"Postal service unavailable.");return j;
 }
