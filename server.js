@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const leads = require("./leads");
+const wholesale = require("./wholesale");
 
 const app = express();
 app.use(cors());
@@ -26,6 +27,8 @@ app.post("/api/autopilot/run",async(req,res)=>{const filters={location:req.body.
 app.get("/api/leads/counties",(_req,res)=>res.json({ok:true,southJersey:leads.SOUTH_JERSEY,counties:Object.entries(leads.COUNTIES).map(([key,c])=>({key,name:c.name}))}));
 app.post("/api/leads/hunt",async(req,res)=>{try{res.json(await leads.hunt({counties:req.body.counties||Object.keys(leads.COUNTIES),type:req.body.type||"Tax lien foreclosure",minScore:Number(req.body.minScore||0),maxJudgment:Number(req.body.maxJudgment||0),withinDays:Number(req.body.withinDays||120),limit:Number(req.body.limit||300)}))}catch(e){res.status(502).json({ok:false,error:e.message})}});
 app.get("/api/leads/hunt.csv",async(req,res)=>{try{const r=await leads.hunt({counties:req.query.counties||Object.keys(leads.COUNTIES),type:req.query.type||"Tax lien foreclosure",minScore:Number(req.query.minScore||0),withinDays:Number(req.query.withinDays||120),limit:1000});const cols=["score","type","saleDate","daysToSale","address","county","defendant","plaintiff","approxJudgment","upsetAmount","currentStatus","adjournments","attorney","attorneyPhone","courtCase","sheriffNo","sourceUrl","zillowUrl"];const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';res.setHeader("Content-Type","text/csv");res.setHeader("Content-Disposition","attachment; filename=flipit-leads-"+new Date().toISOString().slice(0,10)+".csv");res.send([cols.join(","),...r.leads.map(l=>cols.map(c=>q(l[c])).join(","))].join("\n"))}catch(e){res.status(502).send(e.message)}});
+app.post("/api/wholesale/find",async(req,res)=>{try{const b=req.body||{};res.json(await wholesale.find({counties:b.counties||wholesale.NEAR_VINELAND,type:b.type||"Tax lien foreclosure",withinDays:Number(b.withinDays||120),maxDebt:Number(b.maxDebt||0),limit:Math.min(500,Number(b.limit||200))}))}catch(e){res.status(502).json({ok:false,error:e.message})}});
+app.post("/api/wholesale/math",(req,res)=>res.json(wholesale.math(req.body||{})));
 app.post("/api/signup",(req,res)=>{const b=req.body||{};const email=String(b.email||"").trim().slice(0,200);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return res.status(400).json({ok:false,error:"valid email required"});const rec={name:String(b.name||"").slice(0,120),email,phone:String(b.phone||"").slice(0,40),plan:String(b.plan||"free").slice(0,20),src:String(b.src||"").slice(0,40),ts:new Date().toISOString()};console.log("FLIPIT_SIGNUP "+JSON.stringify(rec));try{require("fs").appendFileSync(require("path").join(__dirname,"signups.jsonl"),JSON.stringify(rec)+"\n")}catch{}res.json({ok:true})});
 require("./postal").register(app);
 app.listen(PORT,()=>console.log("FLIPIT API listening on "+PORT));

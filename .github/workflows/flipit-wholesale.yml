@@ -1,0 +1,20 @@
+name: FLIPIT Wholesale deals
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 11 * * *"
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Find below-market NJ auction homes
+        run: |
+          for i in 1 2 3; do curl -fsS --max-time 180 -X POST https://flipit-m5ig.onrender.com/api/wholesale/find -H "Content-Type: application/json" -d '{"counties":["cumberland-nj","atlantic-nj","gloucester-nj","salem-nj","camden-nj","capemay-nj","burlington-nj","ocean-nj","monmouth-nj","middlesex-nj","essex-nj","hudson-nj","passaic-nj","bergen-nj","morris-nj","hunterdon-nj"],"type":"Any","withinDays":150,"limit":500}' -o wholesale.json && break; sleep 40; done
+          node -e 'const x=require("./wholesale.json");console.log(x.count+" deals; with debt: "+x.deals.filter(d=>d.debt).length)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wholesale-deals
+          path: wholesale.json
+          retention-days: 7
