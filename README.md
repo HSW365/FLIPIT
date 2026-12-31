@@ -4,6 +4,7 @@ FLIPIT is a browser-based real-estate deal workspace by HSW365 for buyers, selle
 
 ## Current capabilities
 
+- **Deal blast** — once an owner signs, FLIPIT emails the deal to matching cash buyers (one email each, reply-STOP line, stop list, never to the owner's own addresses). Autopilot is off by default. Needs `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` (gmail.send) on the server; optional `FLIPIT_STOPS`.
 - **Wholesale** — the contract-assignment method in six steps: find below-market Sheriff/tax-lien auction homes (free public records), enter value, owner of record, assignable purchase & sale agreement, cash-buyer matching (CSV import), and the assignment math (contract price, buyer price, spread, net after closing). API: `POST /api/wholesale/find`, `POST /api/wholesale/math`. Nothing contacts owners or buyers.
 
 - **Deal Desk** — 8 deal playbooks (buy & flip, wholesale/assignment, quick cash sale, pre-foreclosure, Sheriff sale, tax-lien foreclosure, tax sale certificate, short sale) with step tracking and 13 auto-filled forms: LOI, as-is cash Purchase & Sale Agreement, Assignment, Memorandum of Contract, NJ foreclosure Notice of Right to Cancel, Third-Party Authorization, Short Sale Addendum, JV Agreement, Investor Deal Sheet, Cash Buyer/POF request, Sheriff Sale Bidder Worksheet, Tax Sale Certificate Worksheet, Seller Information Sheet; on-screen signatures; print/save PDF

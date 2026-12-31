@@ -5,6 +5,7 @@
   const KEY="flipit_wholesale_v1";
   let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
   S=S||{counties:["cumberland-nj","atlantic-nj","gloucester-nj","salem-nj","camden-nj","capemay-nj","burlington-nj"],type:"Tax lien foreclosure",withinDays:120,maxDebt:0,deals:[],picked:null,work:{},ranAt:null};
+  S.autopilot=!!S.autopilot;S.stops=S.stops||[];S.sent=S.sent||{};
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
@@ -80,6 +81,14 @@
     for(const r of rows){const name=r[col("name")]||r[col("company")];if(!name)continue;if(w.buyers.some(b=>b.name===name))continue;w.buyers.unshift({name,email:r[col("email")]||"",phone:r[col("phone")]||"",max:Number(String(r[col("max")]||"").replace(/[^\d]/g,""))||0,strategy:r[col("strategy")]||"Any",area:r[col("area")]||r[col("count")]||"",source:r[col("source")]||"",date:Date.now()});added++}
     wsSave(w);if(window.render)try{window.render()}catch{}return added;
   }
+  async function blast(l,m,w,dryRun){
+    const all=(ws().buyers||[]).filter(b=>b.email);
+    const buyers=buyersFor(m.buyerPrice,l.county).map(x=>x.b).filter(b=>b.email);
+    const r=await fetch(api()+"/api/wholesale/blast",{method:"POST",headers:{"Content-Type":"application/json","X-Owner-Token":window.HSW_OWNER_TOKEN||""},body:JSON.stringify({dryRun,stops:S.stops,buyers:buyers.length?buyers:all,deal:{address:l.address,county:l.county,buyerPrice:m.buyerPrice,value:m.value,repairs:m.repairs,closingBy:w.closingBy||"",signed:!!w.signed,signedDate:w.signedDate||""}})});
+    const d=await r.json().catch(()=>({ok:false,error:"No answer from server"}));if(!r.ok||!d.ok)throw new Error(d.error||"Send failed");return d;
+  }
+  async function autopilot(l){const w=S.work[l.address]||{},m=w.math||{};if(!S.autopilot||!w.signed||!m.ok||S.sent[l.address])return;
+    try{const d=await blast(l,m,w,false);S.sent[l.address]={at:new Date().toISOString(),n:d.sent.length};save();alert("Autopilot sent "+l.address+" to "+d.sent.length+" buyers.")}catch(e){alert("Autopilot didn't send: "+e.message)}deal()}
   function deal(){
     const box=$("whDeal"),l=cur();if(!l){box.style.display="none";return}
     box.style.display="";const w=S.work[l.address]||{};const m=w.math||{};
@@ -91,6 +100,10 @@
 <h3>4–6. Contract, buyer and spread</h3><div class="wh-k"><div><label>Contract price to owner ($, blank = auto)</label><input id="whCp" type="number" min="0" value="${w.contractPrice||""}"></div><div><label>Cash buyer price ($, blank = auto)</label><input id="whBp" type="number" min="0" value="${w.buyerPrice||""}"></div><div style="display:flex;align-items:flex-end"><button class="btn" id="whCalc" style="width:100%">Run the numbers</button></div></div>
 ${m.ok?`<div class="wh-big"><div><small>Contract with owner</small><b>${usd(m.contractPrice)}</b></div><div><small>Cash buyer pays</small><b>${usd(m.buyerPrice)}</b></div><div class="hot"><small>Your spread</small><b>${usd(m.spread)}</b></div><div><small>After est. closing ${usd(m.closingEst)}</small><b>${usd(m.net)}</b></div></div><p class="muted">Owed is ${m.debtPct??"—"}% of value${m.belowMarket?" (below market)":""}. Owner keeps about ${usd(m.ownerEquityAtContract)} after the debt at your contract price. ${(m.flags||[]).map(f=>`<span class="wh-flag">${esc(f)}</span>`).join("")}</p>
 <div class="actions"><button class="btn alt" id="whLetter">Draft owner letter</button><button class="btn" id="whPsa">Open assignable contract</button><button class="btn ghost" id="whAssign">Open assignment</button></div>
+<h3>Send to buyers</h3><p class="muted">Only deals the owner has signed go to buyers. Each buyer gets their own email from hsw365media@gmail.com with a reply-STOP line.</p>
+<div class="wh-k"><div><label><input type="checkbox" id="whSigned" ${w.signed?"checked":""} style="width:auto"> Owner signed the contract</label><input id="whSignedDate" type="date" value="${esc(w.signedDate||"")}"></div><div><label>Closing by</label><input id="whClose" type="date" value="${esc(w.closingBy||"")}"></div><div><label><input type="checkbox" id="whAuto" ${S.autopilot?"checked":""} style="width:auto"> Autopilot: email buyers the moment a deal is marked signed</label></div></div>
+<div class="actions" style="margin-top:10px"><button class="btn ghost" id="whPrev">Preview buyer email</button><button class="btn" id="whSend" ${w.signed?"":"disabled"}>Send to buyers now</button></div>${S.sent[l.address]?`<p class="muted">Sent to ${S.sent[l.address].n} buyers on ${new Date(S.sent[l.address].at).toLocaleString()}.</p>`:""}<pre id="whOut" class="muted" style="white-space:pre-wrap"></pre>
+<label class="muted">Stop list (one email per line; these buyers never get deals)</label><textarea id="whStops" rows="3" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px">${esc(S.stops.join("\n"))}</textarea>
 <h3>Cash buyers for ${usd(m.buyerPrice)}</h3>${buyers.length?`<table class="wh-tbl"><tbody>${buyers.slice(0,10).map(x=>`<tr><td><b>${esc(x.b.name)}</b><div class="muted">${esc(x.b.area||"")}</div></td><td>${esc(x.b.email||"")}<div class="muted">${esc(x.b.phone||"")}</div></td><td class="wh-m">${x.b.max?usd(x.b.max):"any"}</td></tr>`).join("")}</tbody></table>`:`<p class="muted">No saved buyers match yet.</p>`}
 <p class="muted">Import buyers (CSV with name, company, email, phone, area, max, strategy, source):</p><input type="file" id="whCsv" accept=".csv,text/csv">`:`<p class="muted">${esc(m.note||"Enter the value, then run the numbers.")}</p>`}`;
     $("whCalc").onclick=calc;
@@ -99,6 +112,12 @@ ${m.ok?`<div class="wh-big"><div><small>Contract with owner</small><b>${usd(m.co
     $("whPsa").onclick=()=>window.FLIPIT_DESK?FLIPIT_DESK.newDeal(seed()):alert("Deal Desk not loaded.");
     $("whAssign").onclick=()=>window.FLIPIT_DESK?FLIPIT_DESK.newDeal(seed()):alert("Deal Desk not loaded.");
     $("whLetter").onclick=()=>{if(!window.FLIPIT_LEADS)return alert("Lead Hunter not loaded.");const w2=ws();w2.docs=w2.docs||[];w2.docs.unshift({type:"Owner Offer Letter",body:FLIPIT_LEADS.letter({defendant:l.defendant,address:l.address,saleDate:l.saleDate,sheriffNo:l.sheriffNo,county:l.county}),date:Date.now()});wsSave(w2);if(window.render)try{window.render()}catch{};$("whLetter").textContent="Saved to Contracts";$("whLetter").disabled=true};
+    const keep=()=>{const w2=S.work[l.address]=S.work[l.address]||{};w2.signed=$("whSigned").checked;w2.signedDate=$("whSignedDate").value;w2.closingBy=$("whClose").value;S.autopilot=$("whAuto").checked;S.stops=$("whStops").value.split(/\s+/).map(x=>x.trim().toLowerCase()).filter(Boolean);save()};
+    ["whSignedDate","whClose","whStops"].forEach(id=>$(id).onchange=keep);
+    $("whAuto").onchange=()=>{keep();autopilot(l)};
+    $("whSigned").onchange=()=>{if($("whSigned").checked&&!$("whSignedDate").value)$("whSignedDate").value=new Date().toISOString().slice(0,10);keep();if(S.autopilot&&$("whSigned").checked)autopilot(l);else deal()};
+    $("whPrev").onclick=async()=>{keep();const o=$("whOut");o.textContent="Building preview…";try{const d=await blast(l,m,S.work[l.address],true);o.textContent=d.preview?("To "+d.wouldSend+" buyers: "+d.recipients.map(r=>r.email).join(", ")+(d.skipped.length?"\nSkipped: "+d.skipped.map(x=>x.name+" ("+x.why+")").join(", "):"")+"\n\nSubject: "+d.preview.subject+"\n\n"+d.preview.text+(d.gmailReady?"":"\n\nGmail sending is not set up on the server yet.")):"No buyers with an email match this deal."}catch(e){o.textContent=e.message}};
+    $("whSend").onclick=async()=>{keep();if(!confirm("Email this deal to the matching buyers now?"))return;const o=$("whOut");o.textContent="Sending…";try{const d=await blast(l,m,S.work[l.address],false);S.sent[l.address]={at:new Date().toISOString(),n:d.sent.length};save();o.textContent="Sent to "+d.sent.length+(d.failed.length?", failed: "+d.failed.join(", "):"")}catch(e){o.textContent=e.message}};
     $("whCsv").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const n=importBuyers(t);alert(n+" buyers added.");deal()})};
   }
   window.FLIPIT_WHOLESALE={find,state:S,importBuyers};

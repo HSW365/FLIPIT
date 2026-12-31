@@ -31,4 +31,5 @@ app.post("/api/wholesale/find",async(req,res)=>{try{const b=req.body||{};res.jso
 app.post("/api/wholesale/math",(req,res)=>res.json(wholesale.math(req.body||{})));
 app.post("/api/signup",(req,res)=>{const b=req.body||{};const email=String(b.email||"").trim().slice(0,200);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return res.status(400).json({ok:false,error:"valid email required"});const rec={name:String(b.name||"").slice(0,120),email,phone:String(b.phone||"").slice(0,40),plan:String(b.plan||"free").slice(0,20),src:String(b.src||"").slice(0,40),ts:new Date().toISOString()};console.log("FLIPIT_SIGNUP "+JSON.stringify(rec));try{require("fs").appendFileSync(require("path").join(__dirname,"signups.jsonl"),JSON.stringify(rec)+"\n")}catch{}res.json({ok:true})});
 require("./postal").register(app);
+require("./deal-blast").register(app);
 app.listen(PORT,()=>console.log("FLIPIT API listening on "+PORT));
